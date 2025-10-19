@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIGC情报局 - 交互式原型</title>
+    <!-- 使用Tailwind CSS进行快速样式构建 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入图标库，用于搜索、用户等图标 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* 自定义全局样式 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #1a202c;
+        }
+        /* 页面切换时的淡入效果 */
+        .page {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 隐藏元素的类 */
+        .hidden {
+            display: none;
+        }
+        /* 卡片悬浮效果 */
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
+        }
+        /* 模态框样式 */
+        .modal {
+            backdrop-filter: blur(5px);
+        }
+        /* 渐变背景 */
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        /* 响应式优化 */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.5rem !important;
+            }
+            .hero-subtitle {
+                font-size: 1rem !important;
+            }
+            .card-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .modal > div {
+                margin: 1rem !important;
+                max-width: calc(100vw - 2rem) !important;
+            }
+        }
+        @media (max-width: 640px) {
+            .hero-title {
+                font-size: 2rem !important;
+            }
+            .container {
+                padding-left: 1rem !important;
+                padding-right: 1rem !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- =========== 全局导航栏 (Header) =========== -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex-shrink-0">
+                    <a href="#" class="text-2xl font-bold text-gray-800 nav-link" data-page="home">AIGC情报局</a>
+                </div>
+                <!-- 中间导航 -->
+                <nav class="hidden md:flex items-center space-x-8">
+                    <a href="#" class="text-gray-600 hover:text-blue-600 font-medium nav-link active-nav" data-page="home">首页</a>
+                    <a href="#" class="text-gray-600 hover:text-blue-600 font-medium nav-link" data-page="vip-courses">VIP教程</a>
+                    <a href="#" class="text-gray-600 hover:text-blue-600 font-medium nav-link" data-page="free-courses">免费教程</a>
+                </nav>
+                
+                <!-- 移动端菜单按钮 -->
+                <button id="mobile-menu-btn" class="md:hidden text-gray-600 hover:text-blue-600">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <!-- 右侧用户操作 -->
+                <div class="flex items-center space-x-4">
+                    <div class="relative hidden md:block" id="search-desktop">
+                        <input type="text" id="search-input-desktop" placeholder="搜索教程..." class="search-input w-40 focus:w-64 transition-all duration-300 border border-gray-300 rounded-full py-1.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <i data-lucide="search" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                    </div>
+                    <div id="user-actions">
+                        <a href="#" class="text-sm font-medium text-gray-600 hover:text-blue-600" id="login-btn">登录</a>
+                        <span class="text-gray-300">|</span>
+                        <a href="#" class="text-sm font-medium text-gray-600 hover:text-blue-600" id="register-btn">注册</a>
+                    </div>
+                    <a href="#" class="hidden md:inline-block bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold py-2 px-4 rounded-full text-sm hover:opacity-90 transition-opacity" id="upgrade-vip-btn">升级VIP</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 移动端导航菜单 -->
+        <div id="mobile-menu" class="md:hidden bg-white border-t border-gray-200 hidden">
+            <div class="px-4 py-2 space-y-2">
+                <a href="#" class="block py-2 text-gray-600 hover:text-blue-600 font-medium nav-link" data-page="home">首页</a>
+                <a href="#" class="block py-2 text-gray-600 hover:text-blue-600 font-medium nav-link" data-page="vip-courses">VIP教程</a>
+                <a href="#" class="block py-2 text-gray-600 hover:text-blue-600 font-medium nav-link" data-page="free-courses">免费教程</a>
+                <div class="pt-2 border-t border-gray-200">
+                    <div class="relative mb-3">
+                        <input type="text" id="search-input-mobile" placeholder="搜索教程..." class="w-full border border-gray-300 rounded-full py-2 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <i data-lucide="search" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <a href="#" class="text-sm font-medium text-gray-600 hover:text-blue-600" id="mobile-login-btn">登录</a>
+                        <span class="text-gray-300">|</span>
+                        <a href="#" class="text-sm font-medium text-gray-600 hover:text-blue-600" id="mobile-register-btn">注册</a>
+                        <a href="#" class="bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold py-1 px-3 rounded-full text-sm hover:opacity-90 transition-opacity" id="mobile-upgrade-vip-btn">升级VIP</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========== 页面容器 (Main Content) =========== -->
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- =========== 首页 (Homepage) =========== -->
+        <section id="page-home" class="page">
+            <!-- Hero Banner -->
+            <div class="bg-white rounded-lg shadow-lg text-center p-8 md:p-16 mb-12">
+                <h1 class="hero-title text-4xl md:text-5xl font-extrabold text-gray-800 mb-4">你的AI进化第一站</h1>
+                <p class="hero-subtitle text-lg text-gray-600 max-w-2xl mx-auto mb-8">精选AIGC情报与实战教程，助你快人一步</p>
+                <a href="#" class="bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold py-3 px-8 rounded-full text-lg hover:opacity-90 transition-opacity transform hover:scale-105" id="hero-vip-btn">立即加入VIP</a>
+            </div>
+
+            <!-- 编辑精选 -->
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 border-l-4 border-blue-500 pl-4">编辑精选</h2>
+            <div class="card-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 mb-12">
+                <!-- VIP课程卡片 -->
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover cursor-pointer course-card" data-type="vip" data-id="comfyui-pro">
+                    <div class="relative">
+                        <img src="https://placehold.co/600x350/f59e0b/ffffff?text=VIP课程" alt="VIP课程" class="w-full h-64 object-cover">
+                        <span class="absolute top-4 left-4 bg-amber-400 text-white text-xs font-bold px-3 py-1 rounded-full">VIP专享</span>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">ComfyUI终极工作流：从入门到商业应用</h3>
+                        <p class="text-gray-600 text-sm">这套课程将带你系统学习ComfyUI，搭建属于你自己的高效AI绘画工作流，解锁商业级AI绘画能力。</p>
+                    </div>
+                </div>
+                <!-- 免费课程卡片 -->
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover cursor-pointer course-card" data-type="free" data-id="chatgpt-tips">
+                    <div class="relative">
+                        <img src="https://placehold.co/600x350/10b981/ffffff?text=免费教程" alt="免费教程" class="w-full h-64 object-cover">
+                        <span class="absolute top-4 left-4 bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full">免费可看</span>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">10分钟掌握ChatGPT高效提问技巧</h3>
+                        <p class="text-gray-600 text-sm">学会这5个核心Prompt技巧，让你的ChatGPT回答质量提升200%，成为AI沟通高手。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 最新发布 -->
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 border-l-4 border-purple-500 pl-4">最新发布</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 最新课程1 -->
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover cursor-pointer course-card" data-type="vip" data-id="pika-labs">
+                    <div class="relative">
+                        <img src="https://placehold.co/400x250/3b82f6/ffffff?text=AI视频" alt="AI视频" class="w-full h-48 object-cover">
+                        <span class="absolute top-4 left-4 bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full">VIP专享</span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-lg font-bold mb-2">Pika Labs入门：一句话生成创意短片</h3>
+                        <p class="text-gray-600 text-sm">学习如何利用Pika Labs，将你的文字创意快速转化为生动的视频短片。</p>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-xs text-gray-500">AI视频</span>
+                            <span class="text-xs text-gray-500">发布于 1天前</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- 最新课程2 -->
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover cursor-pointer course-card" data-type="vip" data-id="ai-design">
+                    <div class="relative">
+                        <img src="https://placehold.co/400x250/ef4444/ffffff?text=AI设计" alt="AI设计" class="w-full h-48 object-cover">
+                        <span class="absolute top-4 left-4 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">VIP专享</span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-lg font-bold mb-2">利用AI绘画进行T恤设计变现</h3>
+                        <p class="text-gray-600 text-sm">从设计、出图到上架平台，一步步教你如何利用AI绘画开启商业变现。</p>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-xs text-gray-500">商业与变现</span>
+                            <span class="text-xs text-gray-500">发布于 2天前</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- 最新课程3 -->
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover cursor-pointer course-card" data-type="free" data-id="claude-review">
+                    <div class="relative">
+                        <img src="https://placehold.co/400x250/8b5cf6/ffffff?text=AI测评" alt="AI测评" class="w-full h-48 object-cover">
+                        <span class="absolute top-4 left-4 bg-purple-500 text-white text-xs font-bold px-3 py-1 rounded-full">免费可看</span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-lg font-bold mb-2">Claude 3.5 Sonnet深度测评</h3>
+                        <p class="text-gray-600 text-sm">最权威的中文模型评测，全面分析Claude 3.5的优缺点与使用场景。</p>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-xs text-gray-500">前沿观察</span>
+                            <span class="text-xs text-gray-500">发布于 3天前</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========== VIP教程页面 =========== -->
+        <section id="page-vip-courses" class="page hidden">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-800 mb-4">VIP教程</h1>
+                <p class="text-gray-600">专业级AI技能培训，助你掌握前沿技术</p>
+            </div>
+            
+            <!-- 分类筛选 -->
+            <div class="mb-6">
+                <div class="flex flex-wrap gap-2">
+                    <button class="category-filter active bg-blue-500 text-white px-4 py-2 rounded-full text-sm" data-category="all">全部分类</button>
+                    <button class="category-filter bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm hover:bg-gray-300" data-category="AI绘画">AI绘画</button>
+                    <button class="category-filter bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm hover:bg-gray-300" data-category="AI视频">AI视频</button>
+                    <button class="category-filter bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm hover:bg-gray-300" data-category="AI写作与文案">AI写作与文案</button>
+                    <button class="category-filter bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm hover:bg-gray-300" data-category="AI效率工具">AI效率工具</button>
+                    <button class="category-filter bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm hover:bg-gray-300" data-category="商业与变现">商业与变现</button>
+                </div>
+            </div>
+
+            <!-- VIP课程列表 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="vip-courses-grid">
+                <!-- VIP课程卡片将通过JavaScript动态生成 -->
+            </div>
+        </section>
+
+        <!-- =========== 免费教程页面 =========== -->
+        <section id="page-free-courses" class="page hidden">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-800 mb-4">免费教程</h1>
+                <p class="text-gray-600">精选免费内容，快速入门AI世界</p>
+            </div>
+            
+            <!-- 分类筛选 -->
+            <div class="mb-6">
+                <div class="flex flex-wrap gap-2">
+                    <button class="category-filter-free active bg-emerald-500 text-white px-4 py-2 rounded-full text-sm" data-category="all">全部分类</button>
+                    <button class="category-filter-free bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm hover:bg-gray-300" data-category="AI绘画">AI绘画</button>
+                    <button class="category-filter-free bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm hover:bg-gray-300" data-category="AI视频">AI视频</button>
+                    <button class="category-filter-free bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm hover:bg-gray-300" data-category="AI写作与文案">AI写作与文案</button>
+                    <button class="category-filter-free bg-gray-200 text-gray-700 px-4 py-2 rounded-full text-sm hover:bg-gray-300" data-category="前沿观察">前沿观察</button>
+                </div>
+            </div>
+
+            <!-- 免费课程列表 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="free-courses-grid">
+                <!-- 免费课程卡片将通过JavaScript动态生成 -->
+            </div>
+        </section>
+
+        <!-- =========== 课程详情页面 =========== -->
+        <section id="page-course-detail" class="page hidden">
+            <div id="course-detail-content">
+                <!-- 课程详情内容将通过JavaScript动态生成 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========== 登录模态框 =========== -->
+    <div id="login-modal" class="fixed inset-0 bg-black bg-opacity-50 modal hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">登录</h2>
+                <button id="close-login-modal" class="text-gray-500 hover:text-gray-700">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="login-email">
+                        邮箱
+                    </label>
+                    <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="login-email" type="email" placeholder="请输入邮箱">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="login-password">
+                        密码
+                    </label>
+                    <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 mb-3 leading-tight focus:outline-none focus:shadow-outline" id="login-password" type="password" placeholder="请输入密码">
+                </div>
+                <div class="flex items-center justify-between">
+                    <button class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full" type="submit">
+                        登录
+                    </button>
+                </div>
+                <div class="text-center mt-4">
+                    <a href="#" class="text-sm text-blue-500 hover:text-blue-700" id="switch-to-register">还没有账号？立即注册</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========== 注册模态框 =========== -->
+    <div id="register-modal" class="fixed inset-0 bg-black bg-opacity-50 modal hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">注册</h2>
+                <button id="close-register-modal" class="text-gray-500 hover:text-gray-700">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="register-form">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="register-username">
+                        用户名
+                    </label>
+                    <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="register-username" type="text" placeholder="请输入用户名">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="register-email">
+                        邮箱
+                    </label>
+                    <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="register-email" type="email" placeholder="请输入邮箱">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="register-password">
+                        密码
+                    </label>
+                    <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 mb-3 leading-tight focus:outline-none focus:shadow-outline" id="register-password" type="password" placeholder="请输入密码">
+                </div>
+                <div class="flex items-center justify-between">
+                    <button class="bg-emerald-500 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full" type="submit">
+                        注册
+                    </button>
+                </div>
+                <div class="text-center mt-4">
+                    <a href="#" class="text-sm text-blue-500 hover:text-blue-700" id="switch-to-login">已有账号？立即登录</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========== VIP升级模态框 =========== -->
+    <div id="vip-modal" class="fixed inset-0 bg-black bg-opacity-50 modal hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-8 max-w-lg w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">升级VIP会员</h2>
+                <button id="close-vip-modal" class="text-gray-500 hover:text-gray-700">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="text-center mb-6">
+                <div class="gradient-bg text-white rounded-lg p-6 mb-6">
+                    <h3 class="text-2xl font-bold mb-2">VIP会员特权</h3>
+                    <p class="text-lg">解锁所有专业课程，获得AI技能认证</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                    <div class="flex items-center">
+                        <i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>
+                        <span>所有VIP课程无限观看</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>
+                        <span>专属学习社群</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>
+                        <span>1对1技术答疑</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>
+                        <span>课程资料下载</span>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center">
+                <div class="mb-4">
+                    <span class="text-3xl font-bold text-orange-500">¥299</span>
+                    <span class="text-gray-500 line-through ml-2">¥599</span>
+                    <span class="text-sm text-red-500 ml-2">限时5折</span>
+                </div>
+                <button class="bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold py-3 px-8 rounded-full text-lg hover:opacity-90 transition-opacity w-full">
+                    立即开通VIP
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========== JavaScript =========== -->
+    <script>
+        // 初始化Lucide图标
+        lucide.createIcons();
+
+        // 课程数据
+        const coursesData = {
+            vip: [
+                {
+                    id: 'comfyui-pro',
+                    title: 'ComfyUI终极工作流：从入门到商业应用',
+                    description: '这套课程将带你系统学习ComfyUI，搭建属于你自己的高效AI绘画工作流，解锁商业级AI绘画能力。',
+                    category: 'AI绘画',
+                    image: 'https://placehold.co/600x350/f59e0b/ffffff?text=ComfyUI课程',
+                    duration: '12小时',
+                    lessons: 24,
+                    level: '中级',
+                    price: '原价¥399',
+                    content: `
+                        <h3 class="text-xl font-bold mb-4">课程大纲</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第1章：ComfyUI基础入门 (2小时)</span>
+                            </div>
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第2章：节点系统深度解析 (3小时)</span>
+                            </div>
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第3章：高级工作流构建 (4小时)</span>
+                            </div>
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第4章：商业应用实战案例 (3小时)</span>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    id: 'pika-labs',
+                    title: 'Pika Labs入门：一句话生成创意短片',
+                    description: '学习如何利用Pika Labs，将你的文字创意快速转化为生动的视频短片。',
+                    category: 'AI视频',
+                    image: 'https://placehold.co/600x350/3b82f6/ffffff?text=Pika+Labs',
+                    duration: '6小时',
+                    lessons: 12,
+                    level: '初级',
+                    price: '原价¥199',
+                    content: `
+                        <h3 class="text-xl font-bold mb-4">课程大纲</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第1章：Pika Labs平台介绍 (1小时)</span>
+                            </div>
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第2章：文本到视频基础操作 (2小时)</span>
+                            </div>
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第3章：高级参数调优技巧 (2小时)</span>
+                            </div>
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第4章：创意短片制作实战 (1小时)</span>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    id: 'ai-design',
+                    title: '利用AI绘画进行T恤设计变现',
+                    description: '从设计、出图到上架平台，一步步教你如何利用AI绘画开启商业变现。',
+                    category: '商业与变现',
+                    image: 'https://placehold.co/600x350/ef4444/ffffff?text=AI设计变现',
+                    duration: '8小时',
+                    lessons: 16,
+                    level: '中级',
+                    price: '原价¥299',
+                    content: `
+                        <h3 class="text-xl font-bold mb-4">课程大纲</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第1章：T恤设计市场分析 (1小时)</span>
+                            </div>
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第2章：AI绘画工具选择与使用 (3小时)</span>
+                            </div>
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第3章：设计创作实战演练 (2小时)</span>
+                            </div>
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <i data-lucide="play-circle" class="w-5 h-5 text-blue-500 mr-3"></i>
+                                <span>第4章：平台上架与营销策略 (2小时)</span>
+                            </div>
+                        </div>
+                    `
+                }
+            ],
+            free: [
+                {
+                    id: 'chatgpt-tips',
+                    title: '10分钟掌握ChatGPT高效提问技巧',
+                    description: '学会这5个核心Prompt技巧，让你的ChatGPT回答质量提升200%，成为AI沟通高手。',
+                    category: 'AI写作与文案',
+                    image: 'https://placehold.co/600x350/10b981/ffffff?text=ChatGPT技巧',
+                    duration: '15分钟',
+                    lessons: 1,
+                    level: '入门',
+                    price: '免费',
+                    content: `
+                        <h3 class="text-xl font-bold mb-4">课程内容</h3>
+                        <div class="prose max-w-none">
+                            <p class="mb-4">在这个快速教程中，你将学会5个核心的ChatGPT提问技巧：</p>
+                            <ol class="list-decimal list-inside space-y-2 mb-6">
+                                <li><strong>角色设定法</strong>：让ChatGPT扮演专业角色</li>
+                                <li><strong>分步引导法</strong>：将复杂问题分解为简单步骤</li>
+                                <li><strong>示例驱动法</strong>：通过具体例子引导输出格式</li>
+                                <li><strong>约束限定法</strong>：设置明确的输出要求和限制</li>
+                                <li><strong>迭代优化法</strong>：通过多轮对话不断完善结果</li>
+                            </ol>
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-blue-800 mb-2">实战案例</h4>
+                                <p class="text-blue-700">我们将通过写作、编程、分析等实际场景，演示这些技巧的具体应用。</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    id: 'claude-review',
+                    title: 'Claude 3.5 Sonnet深度测评',
+                    description: '最权威的中文模型评测，全面分析Claude 3.5的优缺点与使用场景。',
+                    category: '前沿观察',
+                    image: 'https://placehold.co/600x350/8b5cf6/ffffff?text=Claude测评',
+                    duration: '20分钟',
+                    lessons: 1,
+                    level: '入门',
+                    price: '免费',
+                    content: `
+                        <h3 class="text-xl font-bold mb-4">测评内容</h3>
+                        <div class="prose max-w-none">
+                            <p class="mb-4">Claude 3.5 Sonnet是Anthropic最新发布的大语言模型，本次测评将从以下维度进行全面分析：</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                                <div class="bg-purple-50 p-4 rounded-lg">
+                                    <h4 class="font-bold text-purple-800 mb-2">性能测试</h4>
+                                    <ul class="text-purple-700 text-sm space-y-1">
+                                        <li>• 中文理解能力</li>
+                                        <li>• 代码生成质量</li>
+                                        <li>• 逻辑推理能力</li>
+                                        <li>• 创意写作水平</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-green-50 p-4 rounded-lg">
+                                    <h4 class="font-bold text-green-800 mb-2">实用性评估</h4>
+                                    <ul class="text-green-700 text-sm space-y-1">
+                                        <li>• 响应速度对比</li>
+                                        <li>• 使用成本分析</li>
+                                        <li>• 适用场景推荐</li>
+                                        <li>• 与GPT-4对比</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-yellow-800 mb-2">结论预览</h4>
+                                <p class="text-yellow-700">Claude 3.5在某些特定领域表现出色，但也存在一些局限性。我们将为你提供最客观的使用建议。</p>
+                            </div>
+                        </div>
+                    `
+                }
+            ]
+        };
+
+        // 页面导航功能
+        function showPage(pageId) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.add('hidden');
+            });
+            
+            // 显示目标页面
+            const targetPage = document.getElementById(`page-${pageId}`);
+            if (targetPage) {
+                targetPage.classList.remove('hidden');
+            }
+            
+            // 更新导航状态
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active-nav');
+            });
+            document.querySelectorAll(`[data-page="${pageId}"]`).forEach(link => {
+                link.classList.add('active-nav');
+            });
+        }
+
+        // 渲染课程列表
+        function renderCourses(courses, containerId, isVip = true) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            
+            container.innerHTML = courses.map(course => `
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover cursor-pointer course-card" data-type="${isVip ? 'vip' : 'free'}" data-id="${course.id}">
+                    <div class="relative">
+                        <img src="${course.image}" alt="${course.title}" class="w-full h-48 object-cover">
+                        <span class="absolute top-4 left-4 ${isVip ? 'bg-amber-400' : 'bg-emerald-500'} text-white text-xs font-bold px-3 py-1 rounded-full">
+                            ${isVip ? 'VIP专享' : '免费可看'}
+                        </span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-lg font-bold mb-2">${course.title}</h3>
+                        <p class="text-gray-600 text-sm mb-3">${course.description}</p>
+                        <div class="flex items-center justify-between text-xs text-gray-500">
+                            <span>${course.category}</span>
+                            <span>${course.duration} • ${course.lessons}课时</span>
+                        </div>
+                        <div class="flex items-center justify-between mt-3">
+                            <span class="text-sm font-bold ${isVip ? 'text-amber-600' : 'text-emerald-600'}">${course.price}</span>
+                            <span class="text-xs bg-gray-100 px-2 py-1 rounded">${course.level}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 显示课程详情
+        function showCourseDetail(courseId, isVip) {
+            const courses = isVip ? coursesData.vip : coursesData.free;
+            const course = courses.find(c => c.id === courseId);
+            
+            if (!course) return;
+            
+            const detailContainer = document.getElementById('course-detail-content');
+            
+            if (isVip) {
+                // VIP课程需要权限验证
+                detailContainer.innerHTML = `
+                    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                        <div class="relative">
+                            <img src="${course.image}" alt="${course.title}" class="w-full h-64 object-cover">
+                            <span class="absolute top-4 left-4 bg-amber-400 text-white text-xs font-bold px-3 py-1 rounded-full">VIP专享</span>
+                        </div>
+                        <div class="p-8">
+                            <div class="flex items-start justify-between mb-6">
+                                <div>
+                                    <h1 class="text-3xl font-bold text-gray-800 mb-2">${course.title}</h1>
+                                    <p class="text-gray-600 mb-4">${course.description}</p>
+                                    <div class="flex items-center space-x-6 text-sm text-gray-500">
+                                        <span><i data-lucide="clock" class="w-4 h-4 inline mr-1"></i>${course.duration}</span>
+                                        <span><i data-lucide="book-open" class="w-4 h-4 inline mr-1"></i>${course.lessons}课时</span>
+                                        <span><i data-lucide="bar-chart" class="w-4 h-4 inline mr-1"></i>${course.level}</span>
+                                        <span><i data-lucide="tag" class="w-4 h-4 inline mr-1"></i>${course.category}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- VIP权限提示 -->
+                            <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-6 text-center mb-6">
+                                <div class="mb-4">
+                                    <i data-lucide="lock" class="w-12 h-12 text-amber-500 mx-auto mb-2"></i>
+                                    <h3 class="text-xl font-bold text-amber-800 mb-2">需要完整权限/下载资源</h3>
+                                    <p class="text-amber-700">这部分内容需要您登录并拥有VIP会员权限</p>
+                                </div>
+                                <button class="bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold py-3 px-8 rounded-full hover:opacity-90 transition-opacity" onclick="document.getElementById('vip-modal').classList.remove('hidden')">
+                                    立即登录/升级
+                                </button>
+                            </div>
+                            
+                            ${course.content}
+                        </div>
+                    </div>
+                `;
+            } else {
+                // 免费课程直接显示内容
+                detailContainer.innerHTML = `
+                    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                        <div class="relative">
+                            <img src="${course.image}" alt="${course.title}" class="w-full h-64 object-cover">
+                            <span class="absolute top-4 left-4 bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full">免费可看</span>
+                        </div>
+                        <div class="p-8">
+                            <div class="flex items-start justify-between mb-6">
+                                <div>
+                                    <h1 class="text-3xl font-bold text-gray-800 mb-2">${course.title}</h1>
+                                    <p class="text-gray-600 mb-4">${course.description}</p>
+                                    <div class="flex items-center space-x-6 text-sm text-gray-500">
+                                        <span><i data-lucide="clock" class="w-4 h-4 inline mr-1"></i>${course.duration}</span>
+                                        <span><i data-lucide="book-open" class="w-4 h-4 inline mr-1"></i>${course.lessons}课时</span>
+                                        <span><i data-lucide="bar-chart" class="w-4 h-4 inline mr-1"></i>${course.level}</span>
+                                        <span><i data-lucide="tag" class="w-4 h-4 inline mr-1"></i>${course.category}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            ${course.content}
+                            
+                            <div class="mt-8 p-4 bg-emerald-50 rounded-lg">
+                                <div class="flex items-center">
+                                    <i data-lucide="gift" class="w-5 h-5 text-emerald-600 mr-2"></i>
+                                    <span class="text-emerald-800 font-medium">这是免费内容，希望对你有帮助！想要更多专业内容？</span>
+                                    <button class="ml-2 text-emerald-600 hover:text-emerald-800 font-bold" onclick="document.getElementById('vip-modal').classList.remove('hidden')">
+                                        升级VIP →
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            showPage('course-detail');
+            // 重新初始化图标
+            lucide.createIcons();
+        }
+
+        // 分类筛选功能
+        function setupCategoryFilter(filterClass, courses, containerId, isVip) {
+            document.querySelectorAll(`.${filterClass}`).forEach(button => {
+                button.addEventListener('click', () => {
+                    // 更新按钮状态
+                    document.querySelectorAll(`.${filterClass}`).forEach(btn => {
+                        btn.classList.remove('active', isVip ? 'bg-blue-500' : 'bg-emerald-500', 'text-white');
+                        btn.classList.add('bg-gray-200', 'text-gray-700');
+                    });
+                    button.classList.remove('bg-gray-200', 'text-gray-700');
+                    button.classList.add('active', isVip ? 'bg-blue-500' : 'bg-emerald-500', 'text-white');
+                    
+                    // 筛选课程
+                    const category = button.dataset.category;
+                    const filteredCourses = category === 'all' ? courses : courses.filter(course => course.category === category);
+                    renderCourses(filteredCourses, containerId, isVip);
+                });
+            });
+        }
+
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', () => {
+            // 渲染课程列表
+            renderCourses(coursesData.vip, 'vip-courses-grid', true);
+            renderCourses(coursesData.free, 'free-courses-grid', false);
+            
+            // 设置分类筛选
+            setupCategoryFilter('category-filter', coursesData.vip, 'vip-courses-grid', true);
+            setupCategoryFilter('category-filter-free', coursesData.free, 'free-courses-grid', false);
+            
+            // 导航链接事件
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const page = link.dataset.page;
+                    if (page) {
+                        showPage(page);
+                    }
+                });
+            });
+            
+            // 课程卡片点击事件
+            document.addEventListener('click', (e) => {
+                const courseCard = e.target.closest('.course-card');
+                if (courseCard) {
+                    const courseId = courseCard.dataset.id;
+                    const isVip = courseCard.dataset.type === 'vip';
+                    showCourseDetail(courseId, isVip);
+                }
+            });
+            
+            // 模态框控制
+            const modals = ['login-modal', 'register-modal', 'vip-modal'];
+            
+            // 打开模态框
+            document.getElementById('login-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('login-modal').classList.remove('hidden');
+            });
+            
+            document.getElementById('register-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('register-modal').classList.remove('hidden');
+            });
+            
+            document.querySelectorAll('#upgrade-vip-btn, #hero-vip-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.getElementById('vip-modal').classList.remove('hidden');
+                });
+            });
+            
+            // 关闭模态框
+            modals.forEach(modalId => {
+                const modal = document.getElementById(modalId);
+                const closeBtn = document.getElementById(`close-${modalId.replace('-modal', '')}-modal`);
+                
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', () => {
+                        modal.classList.add('hidden');
+                    });
+                }
+                
+                // 点击背景关闭
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.add('hidden');
+                    }
+                });
+            });
+            
+            // 登录注册切换
+            document.getElementById('switch-to-register').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('login-modal').classList.add('hidden');
+                document.getElementById('register-modal').classList.remove('hidden');
+            });
+            
+            document.getElementById('switch-to-login').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('register-modal').classList.add('hidden');
+                document.getElementById('login-modal').classList.remove('hidden');
+            });
+            
+            // 表单提交处理
+            document.getElementById('login-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                alert('登录功能演示 - 实际项目中需要连接后端API');
+                document.getElementById('login-modal').classList.add('hidden');
+            });
+            
+            document.getElementById('register-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                alert('注册功能演示 - 实际项目中需要连接后端API');
+                document.getElementById('register-modal').classList.add('hidden');
+            });
+            
+            // 移动端菜单控制
+            document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+                const mobileMenu = document.getElementById('mobile-menu');
+                const menuIcon = document.querySelector('#mobile-menu-btn i');
+                
+                if (mobileMenu.classList.contains('hidden')) {
+                    mobileMenu.classList.remove('hidden');
+                    menuIcon.setAttribute('data-lucide', 'x');
+                } else {
+                    mobileMenu.classList.add('hidden');
+                    menuIcon.setAttribute('data-lucide', 'menu');
+                }
+                lucide.createIcons();
+            });
+            
+            // 移动端按钮事件
+            document.getElementById('mobile-login-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('mobile-menu').classList.add('hidden');
+                document.getElementById('login-modal').classList.remove('hidden');
+            });
+            
+            document.getElementById('mobile-register-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('mobile-menu').classList.add('hidden');
+                document.getElementById('register-modal').classList.remove('hidden');
+            });
+            
+            document.getElementById('mobile-upgrade-vip-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('mobile-menu').classList.add('hidden');
+                document.getElementById('vip-modal').classList.remove('hidden');
+            });
+            
+            // 移动端搜索功能
+            document.getElementById('search-input-mobile').addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase();
+                if (query.length > 0) {
+                    console.log('移动端搜索:', query);
+                    // 这里可以实现实际的搜索功能
+                }
+            });
+            
+            // 点击导航链接时关闭移动端菜单
+            document.querySelectorAll('#mobile-menu .nav-link').forEach(link => {
+                link.addEventListener('click', () => {
+                    document.getElementById('mobile-menu').classList.add('hidden');
+                    document.querySelector('#mobile-menu-btn i').setAttribute('data-lucide', 'menu');
+                    lucide.createIcons();
+                });
+            });
+            
+            // 搜索功能
+            document.getElementById('search-input-desktop').addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase();
+                if (query.length > 0) {
+                    console.log('搜索:', query);
+                    // 这里可以实现实际的搜索功能
+                }
+            });
+        });
+
+        // 添加活跃导航样式
+        const style = document.createElement('style');
+        style.textContent = `
+            .active-nav {
+                color: #2563eb !important;
+                font-weight: 600;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
